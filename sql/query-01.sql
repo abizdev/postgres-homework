@@ -112,4 +112,35 @@ from orders as o
 left join users as u on u.id = o.user_id
 where o.status = 'completed'
 group by o.user_id, u.name
-order by o.user_id
+order by o.user_id;
+
+-- 12. Посчитай число заказов каждого статуса по дням. Включи только дни, в которые есть заказы.
+select
+    o.status as order_status,
+    o.created_at::date as order_date,
+    count(o.status) as status_count
+from orders as o
+group by o.status, o.created_at::date
+order by order_date;
+
+-- 13. Выведи пользователей, у которых есть завершённый заказ, но нет ни одного отменённого.
+select
+    u.id as user_id,
+    u.name as user_name
+from users as u
+where exists (
+    select 1
+    from orders as o
+    where o.user_id = u.id and o.status in ('completed', 'pending')
+) and not exists (
+    select 1
+    from orders as o
+    where o.user_id = u.id and o.status = 'cancelled'
+)
+order by u.id;
+
+
+
+
+
+
