@@ -71,3 +71,45 @@ group by o.user_id
 order by o.user_id;
 
 -- 9. Найди второй по величине завершённый заказ. Если несколько заказов имеют такую сумму, верни их все.
+with ranked_orders as (
+    select
+        *,
+        dense_rank() over(order by o.total desc) as order_rank
+    from orders as o
+    where o.status = 'completed'
+)
+
+select *
+from ranked_orders
+where order_rank = 2;
+
+-- 10. Выведи топ-2 пользователей по сумме завершённых заказов. При равенстве суммы верни всех пользователей на граничном месте.
+with user_totals as (
+    select u.id, u.name,
+           sum(o.total) as completed_total
+    from users as u
+             join orders as o on o.user_id = u.id
+    where o.status = 'completed'
+    group by u.id, u.name
+),
+     ranked_users as (
+         select ut.*,
+                rank() over (order by ut.completed_total desc) as rnk
+         from user_totals as ut
+     )
+select id, name, completed_total, rnk
+from ranked_users
+where rnk <= 2
+order by rnk, id;
+
+-- 11. Для каждого пользователя выведи дату первого завершённого заказа и дату последнего завершённого заказа.
+select
+    o.user_id,
+    u.name,
+    min(o.created_at) as first_order_date,
+    max(o.created_at) as last_order_date
+from orders as o
+left join users as u on u.id = o.user_id
+where o.status = 'completed'
+group by o.user_id, u.name
+order by o.user_id
