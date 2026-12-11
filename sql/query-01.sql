@@ -23,3 +23,51 @@ from users as u
 left join orders as o on o.user_id = u.id
 group by u.id, u.name
 order by u.id;
+
+
+-- 4. Выведи категории товаров и количество проданных единиц по каждой категории. Учитывай только завершённые заказы.
+select
+    p.category as product_category,
+    sum(oi.quantity) as units_sold
+from products as p
+join order_items as oi on oi.product_id = p.id
+join orders as o on o.id = oi.order_id
+where o.status = 'completed'
+group by p.category;
+
+-- 5. Найди пользователей, у которых больше одного заказа.
+select
+    u.name as user_name,
+    count(o.id) as total_orders
+from users as u
+join orders as o on o.user_id = u.id
+group by u.id, u.name
+having count(o.id) > 1;
+
+-- 6. Для каждого заказа выведи его фактическую стоимость по позициям: `quantity * unit_price`. Не используй `orders.total`.
+select
+    oi.order_id,
+    sum(oi.quantity * oi.unit_price) as total
+from order_items as oi
+group by oi.order_id;
+
+-- 7. Найди товары, которые ни разу не встречались в позициях завершённых заказов.
+select p.name as product_name
+from products as p
+where not exists(
+    select
+    from order_items as oi
+    join orders as o on oi.order_id = o.id
+    where oi.product_id = p.id and o.status = 'completed'
+);
+
+-- 8. Выведи последний заказ каждого пользователя. Если даты совпали, выбери заказ с большим `id`.
+select
+    o.user_id,
+    max(o.id) as order_id,
+    max(o.created_at) as order_created_at
+from orders as o
+group by o.user_id
+order by o.user_id;
+
+-- 9. Найди второй по величине завершённый заказ. Если несколько заказов имеют такую сумму, верни их все.
