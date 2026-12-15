@@ -3,6 +3,7 @@ select u.name as user_name,
        count(o.id) as order_count
 from users as u
 left join orders as o on o.user_id = u.id
+-- Ревью · Блок 2, №1. Два пользователя с одинаковым именем попадут в одну группу, и их заказы будут посчитаны вместе.
 group by u.name;
 
 -- 2. Выведи пользователей, у которых нет ни одного заказа.
@@ -48,6 +49,7 @@ having count(o.id) > 1;
 select
     oi.order_id,
     sum(oi.quantity * oi.unit_price) as total
+-- Ревью · Блок 2, №6. Схема допускает заказ без позиций. Такой заказ пропадёт из результата, хотя условие просит вывести каждый заказ.
 from order_items as oi
 group by oi.order_id;
 
@@ -64,6 +66,7 @@ where not exists(
 -- 8. Выведи последний заказ каждого пользователя. Если даты совпали, выбери заказ с большим `id`.
 select
     o.user_id,
+    -- Ревью · Блок 2, №8. Максимальный id и максимальная дата могут принадлежать разным заказам. Проверь случай, когда у более старого заказа id больше.
     max(o.id) as order_id,
     max(o.created_at) as order_created_at
 from orders as o
@@ -108,6 +111,7 @@ select
     u.name,
     min(o.created_at) as first_order_date,
     max(o.created_at) as last_order_date
+-- Ревью · Блок 2, №11. Вера отсутствует в результате. По условию нужна строка для каждого пользователя.
 from orders as o
 left join users as u on u.id = o.user_id
 where o.status = 'completed'
@@ -131,6 +135,7 @@ from users as u
 where exists (
     select 1
     from orders as o
+    -- Ревью · Блок 2, №13. Пользователь с единственным заказом в статусе pending попадёт в результат, хотя завершённых заказов у него нет.
     where o.user_id = u.id and o.status in ('completed', 'pending')
 ) and not exists (
     select 1
@@ -154,6 +159,7 @@ select
     it.items_total
 from orders as o
 left join item_total as it on it.order_id = o.id
+-- Ревью · Блок 2, №14. Заказ без позиций с ненулевой суммой не будет отмечен как расхождение. Проверь, чему равно условие сравнения при NULL.
 where o.total != it.items_total
 order by o.id;
 
@@ -192,6 +198,7 @@ with user_totals as (
         o.user_id,
         sum(o.total) as user_total
     from orders as o
+    -- Ревью · Блок 2, №17. Среднее берётся только по пользователям с завершёнными заказами. Вера должна учитываться в среднем по всем пользователям.
     where o.status = 'completed'
     group by o.user_id
 
@@ -217,6 +224,7 @@ with unique_items as (
         oi.order_id,
         count(distinct oi.product_id) as unique_products,
         sum(oi.quantity) as total_quantity
+    -- Ревью · Блок 2, №18. Заказ без позиций пропадёт из результата, хотя условие просит вывести каждый заказ.
     from order_items as oi
     group by oi.order_id
     order by oi.order_id
