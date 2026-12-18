@@ -13,7 +13,9 @@ GROUP BY u.id;
 а число завершённых заказов у пользователя без таких заказов было равно нулю.
 */
 
-SELECT u.id, COUNT(o.id)
+SELECT u.id as user_id,
+       u.name as user_name,
+       COUNT(o.id) as completed_orders
 FROM users u
 LEFT JOIN orders o ON o.user_id = u.id and o.status = 'completed'
 GROUP BY u.id;
@@ -37,7 +39,6 @@ GROUP BY u.id;
 SELECT u.id, SUM(o.total)
 FROM users u
 JOIN orders o ON o.user_id = u.id
-JOIN order_items i ON i.order_id = o.id
 WHERE o.status = 'completed'
 GROUP BY u.id, o.status;
 
@@ -47,9 +48,10 @@ GROUP BY u.id, o.status;
 */
 
 -- count(*) - считает все строки, count(o.id) - считает строки у которых есть заказ
-select count(*), count(o.id)
+select u.id as user_id, count(*), count(o.id)
 from users as u
 left join orders as o on o.user_id = u.id
+group by u.id;
 
 
 /*
@@ -77,10 +79,9 @@ LIMIT 20 OFFSET 100000;
 
 SELECT id, created_at, total
 FROM orders
-WHERE id > 103
+WHERE id > 103 and created_at = '2025-02-05'
 ORDER BY created_at DESC, id DESC
-LIMIT 20
-
+LIMIT 20;
 
 /*
 ### Задание 6. Индекс и условие
@@ -91,8 +92,8 @@ WHERE DATE(created_at) = DATE '2025-02-05'
 ```
 Перепиши условие диапазоном по `created_at`. Предложи индекс для этого запроса.
 */
-WHERE created_at >= TIMESTAMP '2025-02-05 00:00:00' AND created_at < TIMESTAMP '2025-02-06 00:00:00'
+WHERE created_at >= TIMESTAMP '2025-02-05 00:00:00' AND created_at < TIMESTAMP '2025-02-06 00:00:00';
 
-create index idx_created at on table_name (created_at)
+create index idx_created on orders (created_at);
 
 
